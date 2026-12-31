@@ -19,7 +19,7 @@ foreach ($entry in $manifest.files.PSObject.Properties) {
     try {
         Invoke-WebRequest "$base/$name.gz" -OutFile $archive -UseBasicParsing
         if ((Get-FileHash $archive).Hash -ne $entry.Value.gzip) { throw "Archive mismatch: $name" }
-        $gzip = [IO.Compression.GZipStream]::new([IO.File]::OpenRead($archive), 'Decompress')
+        $gzip = [IO.Compression.GZipStream]::new([IO.File]::OpenRead($archive), [IO.Compression.CompressionMode]::Decompress)
         try {
             $file = [IO.File]::Open($temp, 'CreateNew')
             try { $gzip.CopyTo($file) } finally { $file.Dispose() }
