@@ -29,7 +29,7 @@ jobs:
       - name: Build application and verify models
         shell: pwsh
         run: |
-          $env:RUSTFLAGS = "--remap-path-prefix=$PWD=. -Ctarget-feature=+crt-static"
+          $env:CARGO_ENCODED_RUSTFLAGS = "--remap-path-prefix=$PWD=." + [char]31 + "-Ctarget-feature=+crt-static"
           ./setup.ps1 -Bilingual
           Copy-Item target/media/ffmpeg.exe, target/media/ffprobe.exe .
           ./release/test.ps1 -Folder .

@@ -27,7 +27,9 @@ foreach ($entry in $manifest.files.PSObject.Properties) {
         if ((Get-FileHash $temp).Hash -ne $entry.Value.sha256) { throw "Hash mismatch: $name" }
         [IO.File]::Move($temp, $dest)
     } finally {
-        Remove-Item -LiteralPath $archive, $temp -ErrorAction SilentlyContinue
+        foreach ($path in $archive, $temp) {
+            try { [IO.File]::Delete($path) } catch { Write-Warning "Temporary file cleanup failed: $path" }
+        }
     }
 }
 cargo build --release --offline --locked

@@ -21,8 +21,10 @@ cd "${archive%.tar.xz}"
   --enable-decoder=aac,aac_latm,ac3,eac3,aac_fixed,alac,amrnb,amrwb,ape,flac,mp1,mp2,mp3,mp3float,opus,vorbis,wavpack,wmav1,wmav2,wmapro,wmavoice \
   --enable-decoder=pcm_alaw,pcm_mulaw,pcm_u8,pcm_s8,pcm_s16le,pcm_s16be,pcm_s24le,pcm_s24be,pcm_s32le,pcm_s32be,pcm_f32le,pcm_f32be,pcm_f64le,pcm_f64be,adpcm_ima_wav,adpcm_ms \
   --enable-filter=aresample,aformat,anull,atrim,abuffer,abuffersink \
-  --enable-encoder=pcm_f32le --enable-muxer=f32le --extra-ldflags=-static
+  --enable-encoder=pcm_f32le --enable-muxer=pcm_f32le --extra-ldflags=-static
 make -j"$(nproc)" ffmpeg.exe ffprobe.exe >build.log || { tail -50 build.log; exit 1; }
+grep -q '^#define CONFIG_PCM_F32LE_MUXER 1' config_components.h
+grep -q '^#define CONFIG_PCM_F32LE_ENCODER 1' config_components.h
 cp ffmpeg.exe ffprobe.exe config.h "$out/"
 cp ffbuild/config.mak "$out/"
 ./ffmpeg.exe -L > "$out/license.txt" 2>&1
