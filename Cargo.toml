@@ -1,0 +1,11 @@
+[package]
+name = "persianstt"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[dependencies]
+tinyasr = { path = "vendor/tinyasr" }
+
+[profile.release]
+panic = "abort"

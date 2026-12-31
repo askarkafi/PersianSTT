@@ -1,0 +1,28 @@
+PersianSTT 0.1.0 — Windows x64
+Copyright 2026 Mehdi Askarkafi. Apache License 2.0 (LICENSE).
+https://github.com/askarkafi/PersianSTT
+
+TinyASR by Telegram and its runtime models: Apache License 2.0 (LICENSE).
+Unmodified Rust library sources under vendor/tinyasr. Models are distributed
+as decompressed runtime files. See release/models.json for pinned SHA-256 hashes.
+https://github.com/dkaraush/tinyasr/tree/c2e03f26442ab2e4b9e14c3919a85eede2f86d84
+https://huggingface.co/TelegramMessenger/TinyASR
+Training data attribution per upstream: YODAS v3 by ESPnet (CC BY 3.0).
+https://huggingface.co/datasets/espnet/yodas3 (see individual credits).
+The training dataset is not included.
+Silero VAD, Silero Team, MIT: licenses/Silero-VAD-MIT.txt
+https://github.com/snakers4/silero-vad
+
+Rust project: MIT or Apache-2.0. See licenses/Rust-MIT.txt, licenses/Rust-credits.txt,
+LICENSE and the packaged licenses/Rust-library.html for third-party notices.
+Windows and Microsoft .NET Framework are provided by the operating system.
+
+FFmpeg and FFprobe are invoked as independent local command-line processes.
+The release builds unmodified FFmpeg 8.1.4 from https://ffmpeg.org/releases/
+under LGPL 2.1 or later, with optional external libraries, network access and
+GPL components disabled. Copyright the FFmpeg developers. No warranty.
+See licenses/LGPL-2.1.txt and the packaged licenses/FFmpeg-build.txt.
+The exact FFmpeg source archive and build script are supplied separately at
+https://github.com/askarkafi/PersianSTT/releases/download/v0.1.0/FFmpeg-sources-v0.1.0.zip
+If you redistribute these binaries, keep the notices and provide equivalent
+access to the corresponding source and build instructions.

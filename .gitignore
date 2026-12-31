@@ -1,0 +1,17 @@
+/.tools/
+/dist/
+/models/
+/target/
+/runs/
+/*.exe
+*.pdb
+**/__pycache__/
+*.wav
+*.mp3
+*.m4a
+*.mp4
+*.onnx
+*.tzf
+*.tpar
+*.zip
+.env*

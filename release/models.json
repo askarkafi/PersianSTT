@@ -1,0 +1,22 @@
+{
+  "revision": "c2e03f26442ab2e4b9e14c3919a85eede2f86d84",
+  "url": "https://raw.githubusercontent.com/dkaraush/tinyasr/{revision}/models",
+  "files": {
+    "fa.tzf": {
+      "gzip": "aaec798b1752cac92070a21f76ade1eb5773d118990345006f92891978a81514",
+      "sha256": "a80a02ad9ebf8d07b44ab748f7117a76406dab060b4db24d919095e4aab18d8e"
+    },
+    "silero_vad.onnx": {
+      "gzip": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13",
+      "sha256": "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31"
+    },
+    "tinypar.tpar": {
+      "gzip": "e8b35212b43fd673de7fd86ced813fe44a2b126132a52b1c394d227e04917f4c",
+      "sha256": "0a1d94dd4580a67ba3a38946ff66681e2640bf02e411604410a12b6103896ac9"
+    },
+    "en-fa.tzf": {
+      "gzip": "026ec5da9f9eede7619f2c18e1fe2766a389dd6368f998572d2edc7cb9e36411",
+      "sha256": "35464d05b0f542c898a1194fb7d5abcb99f2743760abcf4dc48934e08a0583c8"
+    }
+  }
+}
