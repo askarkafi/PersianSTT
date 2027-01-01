@@ -2,7 +2,7 @@ name: Windows x64
 on:
   push:
     branches: [main]
-    tags: ['v*']
+    tags: ['v0.2.0']
   pull_request:
   workflow_dispatch:
 
@@ -39,14 +39,15 @@ jobs:
         with:
           name: windows-x64
           path: |
-            dist/PersianSTT-v0.1.0-Windows-x64-Portable.zip
-            dist/FFmpeg-sources-v0.1.0.zip
-            dist/SHA256SUMS.txt
+            dist/0.2.0/PersianSTT-v0.2.0-Windows-x64-Portable.zip
+            dist/0.2.0/FFmpeg-sources-v0.2.0.zip
+            dist/0.2.0/SHA256SUMS.txt
           if-no-files-found: error
           compression-level: 0
+
   release:
     needs: portable
-    if: github.ref == 'refs/tags/v0.1.0' && github.event_name == 'push'
+    if: github.ref == 'refs/tags/v0.2.0' && github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -64,7 +65,7 @@ jobs:
         run: |
           (cd dist && sha256sum -c SHA256SUMS.txt)
           if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "PersianSTT v0.1.0" --notes-file release/NOTES.md
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "PersianSTT v0.2.0" --notes-file release/NOTES.md
           fi
           test "$(gh release view "$GITHUB_REF_NAME" --json isDraft -q .isDraft)" = true
           gh release upload "$GITHUB_REF_NAME" dist/*.zip dist/SHA256SUMS.txt --clobber

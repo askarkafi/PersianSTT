@@ -5,12 +5,13 @@ using System.Globalization;
 using System.IO;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyVersion("0.1.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.2.0")]
+[assembly: System.Reflection.AssemblyVersion("0.2.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.2.0.0")]
 [assembly: System.Reflection.AssemblyProduct("PersianSTT")]
 [assembly: System.Reflection.AssemblyCompany("Mehdi Askarkafi")]
 
-sealed class MainWindow : Form
+sealed partial class MainWindow : Form
 {
     readonly TextBox input = new TextBox(), output = new TextBox();
     readonly ComboBox model = new ComboBox();
@@ -39,18 +40,18 @@ sealed class MainWindow : Form
 
     MainWindow()
     {
-        Text = "PersianSTT";
+        Text = "PersianSTT   •   v" + Application.ProductVersion;
         Font = new Font("Segoe UI", 10);
         RightToLeft = RightToLeft.Yes;
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(656, 486);
+        AutoScroll = true;
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.White;
         ForeColor = ink;
-        Label title = Caption(this, "تبدیل گفتار به متن", 28, 12, 600, 44);
+        Label title = Caption(this, "تبدیل گفتار به متن", 192, 12, 476, 44);
         title.Font = new Font(Font.FontFamily, 16, FontStyle.Bold);
         title.ForeColor = teal;
         ActionButton(this, "دربارهٔ نرم‌افزار", 28, 16, 149, 36, ShowAbout);
@@ -97,8 +98,22 @@ sealed class MainWindow : Form
         stop = ActionButton(this, "توقف", 321, 406, 117, 48, CancelRun);
         open = ActionButton(this, "باز کردن متن", 28, 406, 178, 48, OpenText);
         stop.Enabled = open.Enabled = false;
+        InitTabs();
         timer.Tick += Tick;
         FormClosing += delegate(object sender, FormClosingEventArgs e) {
+            if (session != null) {
+                e.Cancel = true;
+                closing = true;
+                EndLive(sender, EventArgs.Empty);
+                return;
+            }
+            if (active == null && unsaved && MessageBox.Show(this,
+                "متن زنده ذخیره نشده است. برنامه بسته شود؟", "خروج", MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) {
+                closing = false;
+                e.Cancel = true;
+                return;
+            }
             if (active == null) return;
             e.Cancel = true;
             closing = true;
@@ -114,7 +129,7 @@ sealed class MainWindow : Form
             RightToLeft = RightToLeft.Yes, Font = Font, BackColor = Color.White, ForeColor = ink,
             ClientSize = new Size(520, 345), ShowInTaskbar = false
         }) {
-            string version = typeof(MainWindow).Assembly.GetName().Version.ToString(3);
+            string version = Application.ProductVersion;
             var heading = Caption(dialog, "PersianSTT  v" + version, 24, 14, 472, 42);
             heading.Font = new Font(Font.FontFamily, 15, FontStyle.Bold);
             heading.ForeColor = teal;
@@ -225,6 +240,7 @@ sealed class MainWindow : Form
             duration = position = 0;
             cancelled = false;
             lastResult = null;
+            livePage.Enabled = false;
             open.Enabled = start.Enabled = settings.Enabled = false;
             stop.Enabled = true;
             state.Text = "در حال بررسی فایل…";
@@ -331,6 +347,7 @@ sealed class MainWindow : Form
         clock.Stop();
         if (active != null) { active.Dispose(); active = null; }
         progress.Style = ProgressBarStyle.Blocks;
+        livePage.Enabled = true;
         settings.Enabled = start.Enabled = true;
         stop.Enabled = false;
         open.Enabled = lastResult != null;

@@ -1,4 +1,4 @@
-# Build and verify PersianSTT 0.1.0
+# Build and verify PersianSTT 0.2.0
 
 Use 64-bit Windows 10/11, PowerShell 7, stable Rust (edition 2024, x86_64-pc-windows-msvc with Visual Studio C++ Build Tools, or the GNU Windows toolchain), and the .NET Framework 4.x x64 C# compiler. The runtime requires no build tools. Use a fresh directory. Workflows use a read-only token for builds, with write permission limited to the tagged release job.
 
@@ -17,10 +17,13 @@ The setup script fetches model archives pinned in [models.json](release/models.j
 
 The packaging script uses an explicit allowlist, creates two ZIPs in a clean dist folder, writes SHA-256 and repeats model, CLI, decoding and failure checks after extraction. CI uses generated silence and records no private media. The tests check loading, file handling and conversion plumbing. Accuracy evaluation requires speech with human annotations.
 
-## Distribution
+## Live validation and release
 
-Run the main branch workflow first. Publish only a reviewed, passing commit by pushing its v0.1.0 tag. The release job checks both ZIPs against the checksum file and publishes the draft after all uploads succeed. Never move a published tag. Supply the matching FFmpeg source archive alongside the portable download. The MSYS2 build uses the system Windows runtime. Source archives, build tools, development media and local reports are excluded from the runtime archive.
+The approved Windows workflow builds pull requests and main with read-only permissions. It checks the binaries again after extracting the portable ZIP. Push the version tag only on a reviewed, passing main commit. The v0.2.0 tag runs the build and tests again. Only the dependent release job can write a release. It verifies both archives against SHA256SUMS.txt before publishing a draft. Builds are in dist/0.2.0. FFmpeg is built from the same source revision used for v0.1.0; the accompanying source package is named FFmpeg-sources-v0.2.0.zip.
+
+Run ./tests/live.ps1 -Folder . from the built directory. Tests compile a throwaway harness against the actual session classes, inject synthetic silence and input exceptions, and communicate with the real CLI. Both file and live checks run after extraction during packaging. The interactive hardware checklist and measurements are in docs/live-tests.md.
 
 ## Trust boundary
+
 
 Use trusted local media. Keep the application directory and models protected against untrusted writes. The app launches bundled executables by absolute path. It does not load recognition code from network services or pass media paths to a command shell. For vulnerability reports use GitHub private vulnerability reporting if enabled. Do not post personal media or identifying transcripts in public issues.

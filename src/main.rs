@@ -6,7 +6,9 @@ use std::process::{Command, ExitCode, Stdio};
 use std::time::Instant;
 use tinyasr::{Models, Transcription, SAMPLE_RATE};
 
-const USAGE: &str = "persianstt INPUT OUTPUT.txt [fa|en-fa] [threads=4]";
+mod live;
+
+const USAGE: &str = "persianstt INPUT OUTPUT.txt [fa|en-fa] [threads=4]\npersianstt --live [fa|en-fa] THREADS";
 
 fn transcribe(mut stream: impl Read, models: &Models) -> Result<String, String> {
     let mut decoder = Transcription::new(models, "fa", 1)?;
@@ -64,25 +66,36 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     if !(2..=4).contains(&args.len()) {
         return Err(USAGE.into());
     }
-    let input = Path::new(&args[0]).canonicalize()?;
-    let output = Path::new(&args[1]);
-    if !input.is_file() || output.extension().is_none_or(|ext| !ext.eq_ignore_ascii_case("txt")) {
+    let live = args[0] == "--live";
+    if live && args.len() != 3 {
         return Err(USAGE.into());
     }
-    if output.try_exists()? {
-        return Err("Output already exists".into());
-    }
-    let pack = args.get(2).map_or("fa", |arg| arg.to_str().unwrap_or(""));
-    let threads: usize = args.get(3).map_or("4", |arg| arg.to_str().unwrap_or("")).parse()?;
+    let params = if live { &args[1..] } else { &args[2..] };
+    let pack = params.first().map_or("fa", |arg| arg.to_str().unwrap_or(""));
+    let threads: usize = params.get(1).map_or("4", |arg| arg.to_str().unwrap_or("")).parse()?;
     if !matches!(pack, "fa" | "en-fa") || !(1..=64).contains(&threads) {
         return Err(USAGE.into());
+    }
+    let input = Path::new(&args[0]);
+    let output = Path::new(&args[1]);
+    if !live {
+        if !input.is_file() || output.extension().is_none_or(|ext| !ext.eq_ignore_ascii_case("txt")) {
+            return Err(USAGE.into());
+        }
+        if output.try_exists()? {
+            return Err("Output already exists".into());
+        }
     }
     let exe = env::current_exe()?;
     let dir = exe.parent().unwrap();
     let models = dir.join("models");
     let mut engine = Models::load_file(models.join(format!("{pack}.tzf")), models.join("silero_vad.onnx"))?;
-    engine.set_para_file(Some(&models.join("tinypar.tpar")))?;
     engine.set_threads(threads);
+    if live {
+        return live::run(&engine);
+    }
+    engine.set_para_file(Some(&models.join("tinypar.tpar")))?;
+    let input = input.canonicalize()?;
     let local = dir.join("ffmpeg.exe");
     let mut child = Command::new(local)
         .args(["-nostdin", "-v", "error", "-xerror", "-protocol_whitelist", "file", "-i"])
