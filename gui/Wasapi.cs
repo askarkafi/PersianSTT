@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Threading;
 using System.Runtime.InteropServices;
 
 // Windows SDK: mmdeviceapi.h, audioclient.h. All COM calls for a stream
@@ -14,7 +15,15 @@ internal sealed class AudioDevice
     public override string ToString() { return name; }
 }
 
-internal sealed class Wasapi : IDisposable
+internal interface IAudioSource : IDisposable
+{
+    void Start();
+    void Pause();
+    byte[] Read();
+    int Gaps { get; }
+}
+
+internal sealed class Wasapi : IAudioSource
 {
     const int Capture = 1;
     const uint Active = 1;
@@ -117,13 +126,13 @@ internal sealed class Wasapi : IDisposable
         } finally { Release(store); }
     }
 
-    internal static AudioDevice[] Devices()
+    internal static AudioDevice[] Devices(bool loopback)
     {
         var devices = new List<AudioDevice>();
         var enumerator = (IDevices)new DeviceEnumerator();
         ICollection list = null;
         try {
-            enumerator.EnumAudioEndpoints(Capture, Active, out list);
+            enumerator.EnumAudioEndpoints(loopback ? 0 : Capture, Active, out list);
             uint count;
             list.GetCount(out count);
             for (uint i = 0; i < count; i++) {
@@ -143,10 +152,15 @@ internal sealed class Wasapi : IDisposable
     IClient client;
     ICapture reader;
     bool playing, received;
+    AutoResetEvent packetReady;
+    readonly bool loopback;
+    readonly Stopwatch timeline = new Stopwatch();
+    long emitted;
     readonly Stopwatch health = Stopwatch.StartNew();
 
-    internal Wasapi(string id)
+    internal Wasapi(string id, bool loopback)
     {
+        this.loopback = loopback;
         var devices = (IDevices)new DeviceEnumerator();
         try {
             devices.GetDevice(id, out device);
@@ -157,7 +171,17 @@ internal sealed class Wasapi : IDisposable
             var pcm = new WaveFormat { Tag = 1, Channels = 1, Rate = 16000, BytesPerSecond = 32000, BlockAlign = 2, Bits = 16 };
             // Shared mode: let the Windows audio engine do channel mixing and SRC.
             const uint autoConvert = 0x80000000, quality = 0x08000000;
-            client.Initialize(0, autoConvert | quality, 2000000, 0, ref pcm, IntPtr.Zero);
+            const uint renderLoopback = 0x00020000;
+            uint flags = autoConvert | quality;
+            if (loopback) flags |= renderLoopback;
+            // Input endpoints notify when data is ready. Loopback can be idle
+            // without signaling; keep polling it to maintain the VAD clock.
+            if (!loopback) flags |= 0x00040000; // AUDCLNT_STREAMFLAGS_EVENTCALLBACK
+            client.Initialize(0, flags, 2000000, 0, ref pcm, IntPtr.Zero);
+            if (!loopback) {
+                packetReady = new AutoResetEvent(false);
+                client.SetEventHandle(packetReady.SafeWaitHandle.DangerousGetHandle());
+            }
             iid = typeof(ICapture).GUID;
             client.GetService(ref iid, out obj);
             reader = (ICapture)obj;
@@ -165,15 +189,17 @@ internal sealed class Wasapi : IDisposable
         finally { Release(devices); }
     }
 
-    internal void Start()
+    public void Start()
     {
         client.Start();
         received = false;
+        emitted = 0;
+        timeline.Restart();
         playing = true;
         health.Restart();
     }
 
-    internal void Pause()
+    public void Pause()
     {
         if (!playing) return;
         client.Stop();
@@ -183,7 +209,9 @@ internal sealed class Wasapi : IDisposable
 
     // The returned bytes are owned by the caller. Release the WASAPI buffer
     // before doing disk I/O, feeding a pipe, or calling a UI callback.
-    internal byte[] Read()
+    public int Gaps { get; private set; }
+
+    public byte[] Read()
     {
         if (health.ElapsedMilliseconds >= 500) {
             uint state;
@@ -193,18 +221,32 @@ internal sealed class Wasapi : IDisposable
         }
         uint size;
         reader.GetNextPacketSize(out size);
-        if (size == 0) return null;
+        if (size == 0) {
+            // On an idle render endpoint Windows may deliver no packets at all.
+            // Leave room for late packets, then feed silence to the VAD clock.
+            if (!loopback) {
+                packetReady.WaitOne(40);
+                reader.GetNextPacketSize(out size);
+                if (size == 0) return null;
+            } else {
+                long gap = timeline.ElapsedMilliseconds * 16 - emitted - 3200;
+                if (gap < 640) return null;
+                int silence = (int)Math.Min(gap, 1600);
+                emitted += silence;
+                return new byte[2 * silence];
+            }
+        }
         IntPtr data;
         uint frames, flags;
         ulong pos, qpc;
         reader.GetBuffer(out data, out frames, out flags, out pos, out qpc);
         try {
-            if (received && (flags & Discontinuity) != 0)
-                throw new IOException("در دریافت صدا وقفه پیش آمد. دستگاه و بار پردازنده را بررسی کنید.");
+            if (received && !loopback && (flags & Discontinuity) != 0) Gaps++;
             if (frames == 0) return null;
             var bytes = new byte[checked((int)frames * 2)];
             if ((flags & Silent) == 0) Marshal.Copy(data, bytes, 0, bytes.Length);
             received = true;
+            emitted += frames;
             return bytes;
         } finally { reader.ReleaseBuffer(frames); }
     }
@@ -217,6 +259,7 @@ internal sealed class Wasapi : IDisposable
             Release(reader); reader = null;
             Release(client); client = null;
             Release(device); device = null;
+            if (packetReady != null) { packetReady.Dispose(); packetReady = null; }
         }
     }
 }
