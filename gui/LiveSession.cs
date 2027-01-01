@@ -41,6 +41,8 @@ internal sealed class LiveSession
         wavePath = wav;
     }
 
+    volatile bool draining;
+    internal bool Draining { get { return draining; } }
     internal bool IsPaused { get { return paused; } }
     internal bool IsRunning { get { return started; } }
     internal bool IsRecording { get { return recording; } }
@@ -189,11 +191,15 @@ internal sealed class LiveSession
                         throw new IOException("بارگیری مدل انجام نشد. پوشهٔ models را بررسی کنید.");
                 }
                 if (stop) return result;
-                sender = Task.Factory.StartNew(() => Send(child.StandardInput.BaseStream),
+                var audioPipe = child.StandardInput.BaseStream;
+                sender = Task.Factory.StartNew(() => Send(audioPipe),
                     TaskCreationOptions.LongRunning);
                 try { Capture(child, result); }
                 catch (Exception ex) { result.Error = ex.Message; }
-                finally { packets.CompleteAdding(); }
+                finally {
+                    draining = true;
+                    packets.CompleteAdding();
+                }
 
                 // Closing stdin after queued PCM lets TinyASR finish the last turn.
                 if (!child.WaitForExit(30000)) throw new TimeoutException("پایان پردازش بیش از حد طول کشید.");
@@ -204,7 +210,10 @@ internal sealed class LiveSession
             } catch (Exception ex) { result.Error = ex.Message; }
             finally {
                 if (launched) {
-                    if (!child.HasExited) child.Kill();
+                    if (!child.HasExited) {
+                        try { child.Kill(); }
+                        catch (InvalidOperationException) { /* Already exited */ }
+                    }
                     child.WaitForExit();
                 }
                 if (sender != null) sender.Wait();

@@ -107,6 +107,13 @@ sealed partial class MainWindow : Form
                 EndLive(sender, EventArgs.Empty);
                 return;
             }
+            if (active == null && unsaved && MessageBox.Show(this,
+                "متن زنده ذخیره نشده است. برنامه بسته شود؟", "خروج", MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) {
+                closing = false;
+                e.Cancel = true;
+                return;
+            }
             if (active == null) return;
             e.Cancel = true;
             closing = true;

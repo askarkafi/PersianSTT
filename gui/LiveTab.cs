@@ -233,7 +233,7 @@ sealed partial class MainWindow
 
     static string GapLabel(int count)
     {
-        return count == 0 ? "" : " • وقفهٔ ورودی: " + count;
+        return count == 0 ? "" : " • هشدار صدا: " + count;
     }
 
     void UpdateLive(object sender, EventArgs e)
@@ -251,10 +251,15 @@ sealed partial class MainWindow
             stableText.ScrollToCaret();
         }
         if (partialText.Text != draft) partialText.Text = draft;
-        liveTime.Text = session.Duration.ToString(@"hh\:mm\:ss");
+        liveTime.Text = FormatTime(session.Duration.TotalSeconds);
         meter.Value = session.Level;
         copyLive.Enabled = viewOffset != 0;
-        if (ending || !session.IsRunning) return;
+        if (ending || session.Draining) {
+            end.Enabled = pause.Enabled = false;
+            if (!session.IsRunning) liveStatus.Text = "دریافت قطع شد • در حال تثبیت متن…";
+            return;
+        }
+        if (!session.IsRunning) return;
         pause.Enabled = true;
         pause.Text = session.IsPaused ? "ادامه" : "مکث";
         liveStatus.Text = session.IsPaused ? "مکث • دریافت و ضبط قطع است" :
