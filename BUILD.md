@@ -17,10 +17,13 @@ The setup script fetches model archives pinned in [models.json](release/models.j
 
 The packaging script uses an explicit allowlist, creates two ZIPs in a clean dist folder, writes SHA-256 and repeats model, CLI, decoding and failure checks after extraction. CI uses generated silence and records no private media. The tests check loading, file handling and conversion plumbing. Accuracy evaluation requires speech with human annotations.
 
-## Distribution
+## Live beta validation
 
-Run the main branch workflow first. Publish only a reviewed, passing commit by pushing its v0.1.0 tag. The release job checks both ZIPs against the checksum file and publishes the draft after all uploads succeed. Never move a published tag. Supply the matching FFmpeg source archive alongside the portable download. The MSYS2 build uses the system Windows runtime. Source archives, build tools, development media and local reports are excluded from the runtime archive.
+This branch builds v0.2.0-beta.1 in dist/0.2.0-beta.1 and uses the same checked FFmpeg sources as 0.1.0. It has read-only workflow permissions and no publishing step. No GitHub push is required for local packaging. The main branch and the original tagged workflow retain their previous behavior.
+
+Run ./tests/live.ps1 -Folder . from the built directory. Tests compile a throwaway harness against the actual session classes, inject synthetic silence and input exceptions, and communicate with the real CLI. Both file and live checks run after extraction during packaging. The interactive hardware checklist and measurements are in docs/live-tests.md.
 
 ## Trust boundary
+
 
 Use trusted local media. Keep the application directory and models protected against untrusted writes. The app launches bundled executables by absolute path. It does not load recognition code from network services or pass media paths to a command shell. For vulnerability reports use GitHub private vulnerability reporting if enabled. Do not post personal media or identifying transcripts in public issues.

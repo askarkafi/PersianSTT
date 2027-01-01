@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath $Folder).Path
 $cli = Join-Path $root 'persianstt.exe'
 $gui = Join-Path $root 'PersianSTT.GUI.exe'
-if ([Reflection.AssemblyName]::GetAssemblyName($gui).Version.ToString(3) -ne '0.1.0') {
+if ([Reflection.AssemblyName]::GetAssemblyName($gui).Version.ToString(3) -ne '0.2.0') {
     throw 'Incorrect GUI version'
 }
 $test = Join-Path ([IO.Path]::GetTempPath()) ("PersianSTT test " + [guid]::NewGuid())
@@ -56,5 +56,3 @@ try {
     $env:Path = $originalPath
     try { [IO.Directory]::Delete($test, $true) } catch { Write-Warning $_.Exception.Message }
 }
-
-

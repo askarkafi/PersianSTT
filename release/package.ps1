@@ -1,12 +1,12 @@
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot)
-$version = '0.1.0'
+$version = '0.2.0-beta.1'
 $baseName = "PersianSTT-v$version-Windows-x64-Portable"
 $work = Join-Path $PWD "target/stage-$([guid]::NewGuid())"
 $src = Join-Path $work 'sources'
 $bin = Join-Path $work 'portable'
 $media = Join-Path $PWD 'target/media'
-$dist = Join-Path $PWD 'dist'
+$dist = Join-Path $PWD "dist/$version"
 New-Item -ItemType Directory -Force -Path $src, "$bin/models", "$bin/licenses", $dist | Out-Null
 function Copy-Files($folder,$files,$output) {
     foreach ($file in $files) {
@@ -38,7 +38,7 @@ $manifest = foreach ($file in (Get-ChildItem $bin -File -Recurse | Sort-Object F
 }
 $manifest | Set-Content "$bin/SHA256SUMS.txt" -Encoding ascii
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$sums = foreach ($entry in @(@($src,"FFmpeg-sources-v$version.zip"),@($bin,"$baseName.zip"))) {
+$sums = foreach ($entry in @(@($src,"FFmpeg-sources-v0.1.0.zip"),@($bin,"$baseName.zip"))) {
     $zip = Join-Path $dist $entry[1]
     if (Test-Path $zip) { throw "Use an empty dist directory: $zip" }
     [IO.Compression.ZipFile]::CreateFromDirectory($entry[0], $zip)
@@ -48,4 +48,5 @@ $sums | Set-Content "$dist/SHA256SUMS.txt" -Encoding ascii
 $clean = Join-Path $work 'Extracted x64'
 [IO.Compression.ZipFile]::ExtractToDirectory("$dist/$baseName.zip", $clean)
 & "$PSScriptRoot/test.ps1" -Folder $clean
+& "$PWD/tests/live.ps1" -Folder $clean
 Get-Content "$dist/SHA256SUMS.txt"
