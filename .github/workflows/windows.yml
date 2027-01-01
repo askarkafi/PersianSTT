@@ -1,7 +1,8 @@
 name: Windows x64
 on:
   push:
-    branches: [main, feature/live-transcription]
+    branches: [main]
+    tags: ['v0.2.0']
   pull_request:
   workflow_dispatch:
 
@@ -38,8 +39,34 @@ jobs:
         with:
           name: windows-x64
           path: |
-            dist/0.2.0-beta.1/PersianSTT-v0.2.0-beta.1-Windows-x64-Portable.zip
-            dist/0.2.0-beta.1/FFmpeg-sources-v0.1.0.zip
-            dist/0.2.0-beta.1/SHA256SUMS.txt
+            dist/0.2.0/PersianSTT-v0.2.0-Windows-x64-Portable.zip
+            dist/0.2.0/FFmpeg-sources-v0.2.0.zip
+            dist/0.2.0/SHA256SUMS.txt
           if-no-files-found: error
           compression-level: 0
+
+  release:
+    needs: portable
+    if: github.ref == 'refs/tags/v0.2.0' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: windows-x64
+          path: dist
+      - name: Verify files and publish the tagged release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "PersianSTT v0.2.0" --notes-file release/NOTES.md
+          fi
+          test "$(gh release view "$GITHUB_REF_NAME" --json isDraft -q .isDraft)" = true
+          gh release upload "$GITHUB_REF_NAME" dist/*.zip dist/SHA256SUMS.txt --clobber
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest

@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot)
-$version = '0.2.0-beta.1'
+$version = '0.2.0'
 $baseName = "PersianSTT-v$version-Windows-x64-Portable"
 $work = Join-Path $PWD "target/stage-$([guid]::NewGuid())"
 $src = Join-Path $work 'sources'
@@ -38,7 +38,7 @@ $manifest = foreach ($file in (Get-ChildItem $bin -File -Recurse | Sort-Object F
 }
 $manifest | Set-Content "$bin/SHA256SUMS.txt" -Encoding ascii
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$sums = foreach ($entry in @(@($src,"FFmpeg-sources-v0.1.0.zip"),@($bin,"$baseName.zip"))) {
+$sums = foreach ($entry in @(@($src,"FFmpeg-sources-v0.2.0.zip"),@($bin,"$baseName.zip"))) {
     $zip = Join-Path $dist $entry[1]
     if (Test-Path $zip) { throw "Use an empty dist directory: $zip" }
     [IO.Compression.ZipFile]::CreateFromDirectory($entry[0], $zip)

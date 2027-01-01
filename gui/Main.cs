@@ -5,7 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyInformationalVersion("0.2.0-beta.1")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.2.0")]
 [assembly: System.Reflection.AssemblyVersion("0.2.0.0")]
 [assembly: System.Reflection.AssemblyFileVersion("0.2.0.0")]
 [assembly: System.Reflection.AssemblyProduct("PersianSTT")]
@@ -40,7 +40,7 @@ sealed partial class MainWindow : Form
 
     MainWindow()
     {
-        Text = "PersianSTT   •   0.2.0 Beta 1";
+        Text = "PersianSTT   •   v" + Application.ProductVersion;
         Font = new Font("Segoe UI", 10);
         RightToLeft = RightToLeft.Yes;
         AutoScaleDimensions = new SizeF(96, 96);

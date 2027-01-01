@@ -1,4 +1,4 @@
-PersianSTT 0.2.0-beta.1 — Windows x64
+PersianSTT 0.2.0 — Windows x64
 Copyright 2026 Mehdi Askarkafi. Apache License 2.0 (LICENSE).
 https://github.com/askarkafi/PersianSTT
 
@@ -23,7 +23,7 @@ under LGPL 2.1 or later, with optional external libraries, network access and
 GPL components disabled. Copyright the FFmpeg developers. No warranty.
 See licenses/LGPL-2.1.txt and the packaged licenses/FFmpeg-build.txt.
 The exact FFmpeg source archive and build script are supplied separately at
-https://github.com/askarkafi/PersianSTT/releases/download/v0.1.0/FFmpeg-sources-v0.1.0.zip
+https://github.com/askarkafi/PersianSTT/releases/download/v0.2.0/FFmpeg-sources-v0.2.0.zip
 If you redistribute these binaries, keep the notices and provide equivalent
 access to the corresponding source and build instructions.
 
