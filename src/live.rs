@@ -45,6 +45,7 @@ pub fn run(engine: &Models) -> Result<(), Box<dyn std::error::Error>> {
     let mut bytes = [0u8; 6400];
     let mut samples = Vec::with_capacity(bytes.len() / 2);
     let mut header = [0; 2];
+    let mut first_header = true;
     let mut zeros = 0usize;
     let mut age = 0usize;
     // A long idle render endpoint produces digital zeros for minutes. Do not
@@ -53,6 +54,19 @@ pub fn run(engine: &Models) -> Result<(), Box<dyn std::error::Error>> {
     const PREROLL: usize = 4_800;
     while input.read(&mut header[..1])? != 0 {
         input.read_exact(&mut header[1..])?;
+        // .NET Framework can flush Console.InputEncoding's UTF-8 preamble
+        // when creating StandardInput, before the GUI gets its raw pipe.
+        // EF BB is outside the valid 0..=3200 sample counts. Only accept it
+        // once, before the first frame. Never scan or strip the PCM itself.
+        if first_header && header == [0xef, 0xbb] {
+            let mut last = [0];
+            input.read_exact(&mut last)?;
+            if last != [0xbf] {
+                return Err("Invalid stream preamble".into());
+            }
+            input.read_exact(&mut header)?;
+        }
+        first_header = false;
         let size = usize::from(u16::from_le_bytes(header)) * 2;
         if size == 0 {
             report(&mut out, session.finish())?;

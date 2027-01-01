@@ -52,7 +52,8 @@ static class LiveChecks
             Check(!device.Running && !File.Exists(wav), "Capture before start");
             var task = Task.Run<SessionResult>(() => session.Run());
             WaitUntil(() => device.Blocks > 22 || task.IsCompleted);
-            Check(session.IsRecording, "Recording did not start");
+            Check(session.IsRecording, "Recording did not start: " +
+                (task.IsCompleted ? task.Result.Error : "capture not active"));
             session.SetPaused(true);
             WaitUntil(() => session.IsPaused || task.IsCompleted);
             var atPause = session.Duration;
